@@ -3,6 +3,8 @@ name: Keepalive
 on:
   schedule:
     - cron: '*/5 * * * *'
+    # Daily: re-enable this workflow so GitHub's 60-day inactivity rule never disables it
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -14,3 +16,14 @@ jobs:
     steps:
       - name: Ping site
         run: curl -sf --max-time 60 https://cdphysio.onrender.com/api/reviews || exit 1
+
+  stay-enabled:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * *'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Reset GitHub inactivity timer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
